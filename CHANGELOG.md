@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.4.0](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.3.3...v2.4.0) (2026-11-27)
+
+### Added
+
+* **config:** add module config schema ([6e595d6](https://github.com/MMRIZE/MMM-CalendarExt3/commit/6e595d65bfb483aec003bf52cd2751bd8132c13e))
+
+### Fixed
+
+* respect basePath for shared module import ([97c75e7](https://github.com/MMRIZE/MMM-CalendarExt3/commit/97c75e7db140fd2342bb0b066910f7765f1bf415))
+
+### Chores
+
+* update devDependencies ([606d0b9](https://github.com/MMRIZE/MMM-CalendarExt3/commit/606d0b9ea62ad667d9d434aa51a9b7bd73689830))
+
+### Code Refactoring
+
+* apply new linter rules ([2abd5ae](https://github.com/MMRIZE/MMM-CalendarExt3/commit/2abd5aef2079233402736342cf3b1c44a8b71761))
+* simplify module initialization ([1bc8ee3](https://github.com/MMRIZE/MMM-CalendarExt3/commit/1bc8ee3033019ea03917a84ee6070b19413afbea))
+
 ## [2.3.3](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.3.2...v2.3.3) (2026-10-19)
 
 ### Performance Improvements
