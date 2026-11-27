@@ -215,31 +215,28 @@ Module.register('MMM-CalendarExt3', {
     })
     this.sendSocketNotification('CX3_REGISTER', { identifier: this.identifier })
 
-    const _moduleLoaded = new Promise((resolve, reject) => {
-      import(new URL(this.file('CX3_Shared/CX3_shared.js'), document.baseURI).href).then((m) => {
-        this.library = m
-        if (this.config.useIconify) this.library.prepareIconify()
-        resolve()
-      }).catch((err) => {
-        console.error(err)
-        reject(err)
-      })
-    })
-
     const _domCreated = new Promise((resolve) => {
       this._domReady = resolve
     })
 
-    Promise.allSettled([_moduleLoaded, _domCreated, _functionsRestored]).then(() => {
-      if (!this.library) return
-      this._ready = true
-      this.library.prepareMagic()
-      setTimeout(() => {
-        this.requestRender()
-      }, this.activeConfig.waitFetch)
-    })
+    void this.initialize({ _domCreated, _functionsRestored })
+
     if (popoverSupported) {
       this.preparePopover()
+    }
+  },
+
+  async initialize({ _domCreated, _functionsRestored }) {
+    try {
+      this.library = await import(new URL(this.file('CX3_Shared/CX3_shared.js'), document.baseURI).href)
+      if (this.config.useIconify) this.library.prepareIconify()
+      await Promise.all([_domCreated, _functionsRestored])
+      this.library.prepareMagic()
+      this._ready = true
+      setTimeout(() => this.requestRender(), this.activeConfig.waitFetch)
+    }
+    catch (error) {
+      Log.error('[CX3] Module initialization failed:', error)
     }
   },
 
