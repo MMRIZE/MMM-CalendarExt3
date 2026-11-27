@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "mode": { "type": "string", "enum": ["week", "month", "day"] },
+    "weekIndex": { "type": "integer" },
+    "dayIndex": { "type": "integer" },
+    "weeksInView": { "type": "integer", "minimum": 1 },
+    "instanceId": { "type": ["string", "null"] },
+    "firstDayOfWeek": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 6
+    },
+    "minimalDaysOfNewYear": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 7
+    },
+    "weekends": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 6 }
+    },
+    "locale": {
+      "type": ["string", "array", "null"],
+      "items": { "type": "string" },
+      "description": "Locale identifier or locale preference list"
+    },
+    "cellDateOptions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Intl.DateTimeFormat options for dates in calendar cells"
+    },
+    "eventTimeOptions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Intl.DateTimeFormat options for event times"
+    },
+    "headerWeekDayOptions": { "type": "object", "additionalProperties": true },
+    "headerTitleOptions": { "type": "object", "additionalProperties": true },
+    "calendarSet": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Calendar names to display; empty includes all calendars"
+    },
+    "maxEventLines": {
+      "description": "Maximum event lines per day; may be a number, array, or week-indexed object"
+    },
+    "dynamicWeekHeight": { "type": "boolean" },
+    "fontSize": { "type": "string" },
+    "eventHeight": { "type": "string" },
+    "eventLayout": { "type": "string", "enum": ["single-line", "two-line"] },
+    "eventFilter": { "description": "Optional event-filter callback" },
+    "eventSorter": { "description": "Optional event-sort callback or null" },
+    "eventTransformer": { "description": "Optional event-transform callback" },
+    "refreshInterval": { "type": "integer", "minimum": 0 },
+    "waitFetch": { "type": "integer", "minimum": 0 },
+    "glanceTime": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Deprecated; use refreshInterval instead"
+    },
+    "animationSpeed": { "type": "integer", "minimum": 0 },
+    "useSymbol": { "type": "boolean" },
+    "displayLegend": { "type": "boolean" },
+    "useWeather": { "type": "boolean" },
+    "weatherLocationName": { "type": ["string", "null"] },
+    "manipulateDateCell": { "description": "Optional date-cell callback" },
+    "weatherNotification": { "type": "string" },
+    "weatherPayload": { "description": "Optional weather-payload callback" },
+    "eventNotification": { "type": "string" },
+    "eventPayload": { "description": "Optional event-payload callback" },
+    "displayEndTime": { "type": "boolean" },
+    "displayWeatherTemp": { "type": "boolean" },
+    "popoverTemplate": { "type": "string" },
+    "popoverTimeout": { "type": "integer", "minimum": 0 },
+    "popoverPeriodOptions": { "type": "object", "additionalProperties": true },
+    "popoverDateOptions": { "type": "object", "additionalProperties": true },
+    "showWeekNumber": { "type": "boolean" },
+    "animateIn": { "type": "string" },
+    "animateOut": { "type": "string" },
+    "skipPassedEventToday": { "type": "boolean" },
+    "showMore": { "type": "boolean" },
+    "useIconify": { "type": "boolean" },
+    "useMarquee": { "type": "boolean" },
+    "skipDuplicated": { "type": "boolean" },
+    "monthIndex": { "type": "integer" },
+    "referenceDate": {
+      "type": ["string", "null"],
+      "description": "Reference date in a supported date format"
+    },
+    "showHeader": { "type": "boolean" },
+    "customHeader": { "description": "Custom header flag or callback" }
+  }
+}
