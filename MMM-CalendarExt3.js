@@ -497,8 +497,18 @@ Module.register('MMM-CalendarExt3', {
   draw(dom, options) {
     if (!this.library?.loaded) return dom
     const {
-      isToday, isPastDay, isFutureDay, isThisMonth, isThisYear, getWeekNo, renderEventAgenda,
-      prepareEvents, getBeginOfWeek, getEndOfWeek, displayLegend, regularizeEvents,
+      isToday,
+      isPastDay,
+      isFutureDay,
+      isThisMonth,
+      isThisYear,
+      getWeekNo,
+      renderEventAgenda,
+      prepareEvents,
+      getBeginOfWeek,
+      getEndOfWeek,
+      displayLegend,
+      regularizeEvents,
     } = this.library
 
     const startDayOfWeek = getBeginOfWeek(new Date(Date.now()), options).getDay()
