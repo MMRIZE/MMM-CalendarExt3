@@ -26,7 +26,7 @@
     "lint:fix": "eslint --fix",
     "postinstall": "git submodule update --init --recursive",
     "postupdate": "git submodule update --init --recursive",
-    "release": "commit-and-tag-version --config ./changelog.config.js",
+    "release": "commit-and-tag-version --config ./changelog.config.mjs",
     "test": "node --run lint && node --run test:unit",
     "test:unit": "node --test tests/unit/**/*.test.cjs"
   },
