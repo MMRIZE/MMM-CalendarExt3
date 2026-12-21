@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.4.1](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.4.0...v2.4.1) (2026-12-21)
+
+### Chores
+
+* convert changelog config to mjs ([311649e](https://github.com/MMRIZE/MMM-CalendarExt3/commit/311649e8ec57eb0200e3292a5412b8db62466bec))
+* update devDependencies ([2952986](https://github.com/MMRIZE/MMM-CalendarExt3/commit/295298699a59fd1f79214d4c8c082771e76f0a94))
+
+### Code Refactoring
+
+* **calendar:** simplify event grid layout ([64cf0ff](https://github.com/MMRIZE/MMM-CalendarExt3/commit/64cf0ff0a9ac68b8eda42a19512878ea4911106e))
+
 ## [2.4.0](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.3.3...v2.4.0) (2026-11-27)
 
 ### Added
