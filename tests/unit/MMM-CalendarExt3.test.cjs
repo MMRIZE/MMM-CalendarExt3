@@ -122,6 +122,41 @@ test("normalizes event layout", () => {
   assert.equal(invalid.eventLayout, "single-line")
 })
 
+test("resolves event line limits", () => {
+  const instance = createInstance({ mmConfig: { language: "en" } })
+
+  assert.equal(instance.getMaxEventLines(4, 6), 4)
+  assert.equal(instance.getMaxEventLines(0, 6), 0)
+  assert.equal(instance.getMaxEventLines([3, 6], 1), 6)
+  assert.equal(instance.getMaxEventLines({ 0: 3, 6: 7 }, 6), 7)
+  assert.equal(instance.getMaxEventLines({ 0: 3, 6: 7 }, 4), 3)
+  assert.equal(instance.getMaxEventLines("invalid", 4), instance.defaults.maxEventLines)
+})
+
+test("packs overlapping week events into reusable rows", () => {
+  const instance = createInstance({ mmConfig: { language: "en" } })
+  const boundary = [0, 100, 200, 300, 400, 500, 600, 700]
+  const packed = instance.packWeekEvents([
+    { id: "multiday", startDate: -1, endDate: 301 },
+    { id: "overlap", startDate: 100, endDate: 200 },
+    { id: "separate", startDate: 400, endDate: 500 }
+  ], boundary)
+
+  assert.deepEqual(
+    packed.map(({ event, startCol, endCol, assignedRow }) => ({
+      id: event.id,
+      startCol,
+      endCol,
+      assignedRow
+    })),
+    [
+      { id: "multiday", startCol: 0, endCol: 3, assignedRow: 1 },
+      { id: "overlap", startCol: 1, endCol: 1, assignedRow: 2 },
+      { id: "separate", startCol: 4, endCol: 4, assignedRow: 1 }
+    ]
+  )
+})
+
 test("applies and resets config via notifications", async () => {
   const instance = createInstance({ mmConfig: { language: "en" } })
   let animationCalls = 0

@@ -491,6 +491,49 @@ Module.register('MMM-CalendarExt3', {
     })
   },
 
+  getMaxEventLines(maxEventLines, weekCount) {
+    const normalizeLineCount = (value) => {
+      const lineCount = Number(value)
+      return Number.isInteger(lineCount) && lineCount >= 0 ? lineCount : null
+    }
+
+    const fallback = normalizeLineCount(this.defaults.maxEventLines) ?? 5
+    const direct = normalizeLineCount(maxEventLines)
+    if (direct !== null) return direct
+    if (!maxEventLines || typeof maxEventLines !== 'object') return fallback
+
+    return normalizeLineCount(maxEventLines[weekCount])
+      ?? normalizeLineCount(maxEventLines[0])
+      ?? fallback
+  },
+
+  packWeekEvents(events, boundary) {
+    const rowsPerDay = Array.from({ length: 7 }, () => new Set())
+    const packedEvents = events.map((event) => {
+      const startCol = event.startDate >= boundary[0]
+        ? boundary.findIndex((dayBoundary, index) => {
+            return event.startDate >= dayBoundary && event.startDate < boundary[index + 1]
+          })
+        : 0
+      const lastDayIndex = boundary.slice(0, 7).findLastIndex(dayBoundary => event.endDate > dayBoundary)
+      const endCol = lastDayIndex >= 0 ? lastDayIndex : 6
+      const days = Array.from({ length: endCol - startCol + 1 }, (_, index) => startCol + index)
+
+      return { event, startCol, endCol, days, span: endCol - startCol + 1 }
+    }).sort((left, right) => right.span - left.span || left.event.startDate - right.event.startDate)
+
+    for (const packed of packedEvents) {
+      let assignedRow = 1
+      while (!packed.days.every(day => !rowsPerDay[day].has(assignedRow))) {
+        assignedRow++
+      }
+      packed.assignedRow = assignedRow
+      packed.days.forEach(day => rowsPerDay[day].add(assignedRow))
+    }
+
+    return packedEvents
+  },
+
   draw(dom, options) {
     if (!this.library?.loaded) return dom
     const {
@@ -641,30 +684,6 @@ Module.register('MMM-CalendarExt3', {
     }
 
     const makeWeekGridDom = (dom, options, events, { boc, eoc }) => {
-      const getMaxEventLines = ({ maxEventLines }, weekCount) => {
-        if (Number.isInteger(+maxEventLines) && Number.isFinite(+maxEventLines)) return +maxEventLines
-        let lines = []
-        if (typeof maxEventLines === 'object') {
-          if (!Array.isArray(maxEventLines)) {
-            const maxKeys = Object.keys(maxEventLines)
-              .filter(k => Number.isInteger(+k) && Number.isFinite(+k)).map(k => +k)
-              .reduce((p, v) => { return (p > v ? p : v) }, 0)
-            lines.length = maxKeys + 1
-            const defaultLines = maxEventLines?.[0] ?? maxEventLines?.['0'] ?? this.defaults.maxEventLines
-            lines.fill(defaultLines)
-            for (const [key, value] of Object.entries(maxEventLines)) {
-              if (Number.isInteger(+key) && Number.isFinite(+key) && Number.isInteger(+value) && Number.isFinite(+value)) {
-                lines[+key] = +value
-              }
-            }
-          }
-          else {
-            lines = [...maxEventLines.filter(v => Number.isInteger(+v) && Number.isFinite(+v))]
-          }
-        }
-        return +(lines?.[weekCount] ?? lines?.[0] ?? this.defaults.maxEventLines)
-      }
-
       // how many weeks between boc(begin of calendar) and eoc(end of calendar)
       let count = 1
       const eocWeek = getWeekNo(eoc, options)
@@ -675,7 +694,7 @@ Module.register('MMM-CalendarExt3', {
       } while (getWeekNo(w, options) !== eocWeek)
 
       count = (options.mode === 'month') ? count : options.weeksInView
-      const maxEventLines = getMaxEventLines(options, count)
+      const maxEventLines = this.getMaxEventLines(options.maxEventLines, count)
       dom.style.setProperty('--maxeventlines', maxEventLines)
       dom.dataset.maxEventLines = maxEventLines
       let wm = new Date(boc.valueOf())
@@ -706,50 +725,6 @@ Module.register('MMM-CalendarExt3', {
           return !(ev.endDate <= sw.getTime() || ev.startDate >= ew.getTime())
         })
 
-        // Packing algorithm: assign explicit row to each event
-        const assignEventRows = (eventList) => {
-          // Track which rows are occupied per day (0-6)
-          const rowsPerDay = Array(7).fill(null).map(() => new Set())
-
-          // Calculate start/end column for each event
-          const eventsWithColumns = eventList.map((event) => {
-            let startCol = 0
-            if (event.startDate >= boundary.at(0)) {
-              startCol = boundary.findIndex((b, idx, bounds) => {
-                return (event.startDate >= b && event.startDate < bounds[idx + 1])
-              })
-            }
-
-            // Find the last day (0-6) the event is still running
-            const weekDays = boundary.slice(0, 7) // Days 0-6 (7 weekdays), exclude boundary[7] (week end marker)
-            const lastDayIndex = weekDays.findLastIndex(b => event.endDate > b)
-            const endCol = lastDayIndex >= 0 ? lastDayIndex : 6
-
-            const days = []
-            for (let d = startCol; d <= endCol; d++) days.push(d)
-            return { event, startCol, endCol, days, span: endCol - startCol + 1 }
-          })
-
-          // Sort: longer (multi-day) events first, then by start date
-          eventsWithColumns.sort((a, b) => {
-            return b.span - a.span || a.event.startDate - b.event.startDate
-          })
-
-          // Assign rows
-          for (const ev of eventsWithColumns) {
-            let row = 1
-            while (true) {
-              const isFree = ev.days.every(day => !rowsPerDay[day].has(row))
-              if (isFree) break
-              row++
-            }
-            ev.assignedRow = row
-            ev.days.forEach(day => rowsPerDay[day].add(row))
-          }
-
-          return eventsWithColumns
-        }
-
         // Filter skipped events and assign rows
         const activeEvents = eventsOfWeek.filter((event) => {
           if (options.skipPassedEventToday) {
@@ -760,12 +735,13 @@ Module.register('MMM-CalendarExt3', {
           return !event?.skip
         })
 
-        const packedEvents = assignEventRows(activeEvents)
+        const packedEvents = this.packWeekEvents(activeEvents, boundary)
         const usedEventLines = packedEvents.reduce((max, packed) => {
-          return (packed.assignedRow > max) ? packed.assignedRow : max
+          return Math.max(max, packed.assignedRow)
         }, 0)
         const weekEventLines = options.dynamicWeekHeight ? Math.min(maxEventLines, usedEventLines) : maxEventLines
         wDom.style.setProperty('--weekeventlines', weekEventLines)
+        wDom.style.setProperty('--eventtrackcount', Math.max(1, weekEventLines))
         wDom.dataset.weekEventLines = weekEventLines
 
         // Track hidden events per day for "+N" display

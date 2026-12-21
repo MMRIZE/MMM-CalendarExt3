@@ -42,12 +42,16 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 }
 
 .CX3 .week {
-  width: 100%;
-  padding: 0 5px;
-  height: calc(
-    var(--cellheaderheight) + var(--cellfooterheight) +
-      calc(var(--eventrowheight) * var(--weekeventlines, var(--maxeventlines)))
+  --eventlines: var(--weekeventlines, var(--maxeventlines));
+  --eventtrackcount: var(--eventlines);
+  --eventareaheight: calc(var(--eventrowheight) * var(--eventlines));
+  --weekheight: calc(
+    var(--cellheaderheight) + var(--cellfooterheight) + var(--eventareaheight)
   );
+
+  width: 100%;
+  height: var(--weekheight);
+  padding: 0 5px;
   position: relative;
 }
 
@@ -60,8 +64,8 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 
 .CX3 .weekGridRow {
   grid-template-rows: repeat(
-    var(--weekeventlines, var(--maxeventlines)),
-    [event-start] minmax(0, 1fr) [event-end]
+    var(--eventtrackcount),
+    [event-start] var(--eventrowheight) [event-end]
   );
   grid-auto-rows: 0;
   overflow-y: hidden;
@@ -69,31 +73,23 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 
 .CX3 .cellContainer {
   width: 100%;
-  height: calc(
-    var(--cellheaderheight) + var(--cellfooterheight) +
-      calc(var(--eventrowheight) * var(--weekeventlines, var(--maxeventlines)))
-  );
+  height: var(--weekheight);
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0 0 auto;
 }
 
 .CX3 .eventContainer {
   z-index: 20;
   position: absolute;
-  bottom: var(--cellfooterheight);
-  left: 0;
+  inset: auto 0 var(--cellfooterheight);
   width: 100%;
-  height: calc(var(--eventrowheight) * var(--weekeventlines, var(--maxeventlines)));
+  height: var(--eventareaheight);
 }
 
 .CX3 .cell {
   border: 1px solid var(--celllinecolor);
   background-color: var(--cellbgcolor);
-  height: calc(
-    var(--cellheaderheight) + var(--cellfooterheight) +
-      calc(var(--eventrowheight) * var(--weekeventlines, var(--maxeventlines)))
-  );
+  height: var(--weekheight);
   position: relative;
 }
 
@@ -133,7 +129,7 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 }
 
 .CX3 .cellBody {
-  height: calc(var(--eventrowheight) * var(--weekeventlines, var(--maxeventlines)));
+  height: var(--eventareaheight);
 }
 
 .CX3[data-event-layout="two-line"] {
@@ -326,7 +322,6 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 .CX3 .event.fullday,
 .CX3 .event.multiday {
   background-color: var(--calendarColor);
-  mix-blend-mode: difference;
   border-radius: 4px;
   color: var(--oppositeColor);
 }
@@ -359,7 +354,7 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
   display: inline-block;
   padding-right: 2px;
   font-size: 75%;
-  color: var(--defaultColor);
+  color: var(--defaultcolor);
 }
 
 .CX3 .event.multiday .headline .startTime {
