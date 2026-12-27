@@ -551,6 +551,7 @@ Module.register('MMM-CalendarExt3', {
       regularizeEvents,
     } = this.library
 
+    const focusDate = this.getMoment(options)
     const startDayOfWeek = getBeginOfWeek(new Date(Date.now()), options).getDay()
 
     dom.innerHTML = ''
@@ -571,6 +572,11 @@ Module.register('MMM-CalendarExt3', {
       if (isToday(tm)) cell.classList.add('today')
       if (isFutureDay(tm)) cell.classList.add('future')
       if (isThisMonth(tm)) cell.classList.add('thisMonth')
+      if (
+        options.mode === 'month'
+        && tm.getFullYear() === focusDate.getFullYear()
+        && tm.getMonth() === focusDate.getMonth()
+      ) cell.classList.add('focusMonth')
       if (isThisYear(tm)) cell.classList.add('thisYear')
       cell.classList.add(
         `year_${tm.getFullYear()}`,
@@ -860,7 +866,6 @@ Module.register('MMM-CalendarExt3', {
       dom.prepend(header)
     }
 
-    const focusDate = this.getMoment(options)
     const { boc, eoc } = rangeCalendar(focusDate, options)
     dom.dataset.beginOfCalendar = boc.valueOf()
     dom.dataset.endOfCalendar = eoc.valueOf()

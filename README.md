@@ -287,7 +287,7 @@ Items assigned to the same row are ordered by their `--headline-order-*` values;
 When `dynamicWeekHeight: true`, each `.week` node gets `--weekeventlines` and `data-week-event-lines` to represent the actually used lines of that week.
 
 - `.cell` : Each day cell has this selector. Each cell could have these class names together by its condition.
-  - `.today`, `.thisMonth`, `.thisYear`
+  - `.today`, `.thisMonth`, `.thisYear`, `.focusMonth` (only in `month` mode; marks the month currently in view)
   - `.year_2022`, `.month_12`, `.date_25`, `.weekday_0`, `weekend`, `weekend_1`
 - `.cellHeader`, `.cellFooter` : Parts of day cell. `.cellHeader` would have `.cw`(count of week) and `.cellDate` as children.
   - `.cellHeader .cellDate` : Displaying the date of the cell. The date would have many parts of date/hour information from `cellDateOptions` of config.

@@ -1,6 +1,33 @@
 const test = require("node:test")
 const assert = require("node:assert/strict")
 
+const createElement = () => {
+  const classes = new Set()
+  const children = []
+
+  return {
+    children,
+    classList: {
+      add: (...names) => names.forEach(name => classes.add(name)),
+      contains: name => classes.has(name)
+    },
+    dataset: {},
+    style: { setProperty: () => {} },
+    append: (...nodes) => children.push(...nodes),
+    prepend: (...nodes) => children.unshift(...nodes),
+    querySelectorAll: (selector) => {
+      const matches = []
+      const visit = (node) => {
+        if (selector === ".cell" && node.classList.contains("cell")) matches.push(node)
+        node.children.forEach(visit)
+      }
+      children.forEach(visit)
+      return matches
+    },
+    innerHTML: ""
+  }
+}
+
 const loadModuleDefinition = ({ mmConfig } = {}) => {
   delete require.cache[require.resolve("../../MMM-CalendarExt3.js")]
 
@@ -275,6 +302,69 @@ test("computes focus date by mode and referenceDate", () => {
     monthIndex: 0
   })
   assert.equal(weekFocusDate.getDate(), 8)
+})
+
+test("marks only cells from the viewed month as focusMonth", () => {
+  const instance = createInstance({ mmConfig: { language: "en" } })
+  const getBeginOfWeek = (date, options) => new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() - (date.getDay() - options.firstDayOfWeek + 7) % 7
+  )
+  const getEndOfWeek = (date, options) => {
+    const begin = getBeginOfWeek(date, options)
+    return new Date(begin.getFullYear(), begin.getMonth(), begin.getDate() + 6, 23, 59, 59, 999)
+  }
+
+  instance.library = {
+    loaded: true,
+    isToday: () => false,
+    isPastDay: () => false,
+    isFutureDay: () => false,
+    isThisMonth: () => false,
+    isThisYear: () => false,
+    getWeekNo: (date) => {
+      const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+      const day = utcDate.getUTCDay() || 7
+      utcDate.setUTCDate(utcDate.getUTCDate() + 4 - day)
+      const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1))
+      return Math.ceil((((utcDate - yearStart) / 86_400_000) + 1) / 7)
+    },
+    renderEventAgenda: () => createElement(),
+    prepareEvents: () => [],
+    getBeginOfWeek,
+    getEndOfWeek,
+    displayLegend: () => {},
+    regularizeEvents: () => []
+  }
+  instance.forecast = []
+  global.document = { createElement }
+
+  try {
+    const monthOptions = instance.regularizeConfig({
+      ...instance.defaults,
+      mode: "month",
+      referenceDate: "2026-01-15T12:00:00",
+      monthIndex: 1,
+      showHeader: false,
+      locale: "en-US"
+    })
+    const monthDom = instance.draw(createElement(), monthOptions)
+    const monthCells = monthDom.querySelectorAll(".cell")
+    const focusedCells = monthCells.filter(cell => cell.classList.contains("focusMonth"))
+
+    assert.equal(focusedCells.length, 28)
+    assert.ok(focusedCells.every((cell) => {
+      const date = new Date(Number(cell.dataset.date))
+      return date.getFullYear() === 2026 && date.getMonth() === 1
+    }))
+
+    const weekOptions = { ...monthOptions, mode: "week", weeksInView: 1 }
+    const weekDom = instance.draw(createElement(), weekOptions)
+    assert.ok(weekDom.querySelectorAll(".cell").every(cell => !cell.classList.contains("focusMonth")))
+  } finally {
+    delete global.document
+  }
 })
 
 test("getHeader returns explicit header and month fallback", () => {
