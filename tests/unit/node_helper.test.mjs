@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url)
 const helperPath = fileURLToPath(new URL('../../node_helper.js', import.meta.url))
 const helperSource = readFileSync(helperPath, 'utf8')
 
-const loadNodeHelperDefinition = () => {
+const loadNodeHelperDefinition = (globalValues = {}) => {
   const module = { exports: {} }
   const sandboxRequire = (specifier) => {
     if (specifier === 'node_helper') {
@@ -26,7 +26,7 @@ const loadNodeHelperDefinition = () => {
     exports: module.exports,
     process,
     console,
-    global: {},
+    global: globalValues,
     require: sandboxRequire,
   }
 
@@ -56,6 +56,117 @@ const createHelper = () => {
   return { helper, sent }
 }
 
+test('initializes callback state before loading config functions', () => {
+  const definition = loadNodeHelperDefinition()
+  let loadCalls = 0
+  const helper = {
+    ...definition,
+    loadFunctionConfigs: () => loadCalls++,
+  }
+
+  helper.start()
+
+  assert.equal(helper.functionConfigsByInstanceId.constructor.name, 'Map')
+  assert.equal(helper.anonymousFunctionConfigs.length, 0)
+  assert.equal(helper.anonymousRegistrationCount, 0)
+  assert.equal(helper.variablePreamble, '')
+  assert.equal(helper.identifierFunctions.constructor.name, 'Map')
+  assert.equal(loadCalls, 1)
+})
+
+test('extracts variable declarations before the config object', () => {
+  const configDirectory = mkdtempSync(join(tmpdir(), 'calendar-ext3-'))
+  const configPath = join(configDirectory, 'config.js')
+  const previousConfigFile = process.env.MM_CONFIG_FILE
+  writeFileSync(configPath, `
+    const sharedLabel = 'from preamble'
+    let helper = { sharedLabel }
+    const config = { modules: [] }
+  `)
+  process.env.MM_CONFIG_FILE = configPath
+
+  const definition = loadNodeHelperDefinition({ root_path: configDirectory })
+
+  try {
+    assert.equal(
+      definition.extractVariablePreamble(),
+      `const sharedLabel = 'from preamble'\n    let helper = { sharedLabel }`,
+    )
+  }
+  finally {
+    if (previousConfigFile === undefined) delete process.env.MM_CONFIG_FILE
+    else process.env.MM_CONFIG_FILE = previousConfigFile
+    rmSync(configDirectory, { recursive: true, force: true })
+  }
+})
+
+test('returns an empty preamble when config declaration is missing', () => {
+  const configDirectory = mkdtempSync(join(tmpdir(), 'calendar-ext3-'))
+  const configPath = join(configDirectory, 'config.js')
+  const previousConfigFile = process.env.MM_CONFIG_FILE
+  writeFileSync(configPath, 'module.exports = { modules: [] }')
+  process.env.MM_CONFIG_FILE = configPath
+
+  const definition = loadNodeHelperDefinition({ root_path: configDirectory })
+
+  try {
+    assert.equal(definition.extractVariablePreamble(), '')
+  }
+  finally {
+    if (previousConfigFile === undefined) delete process.env.MM_CONFIG_FILE
+    else process.env.MM_CONFIG_FILE = previousConfigFile
+    rmSync(configDirectory, { recursive: true, force: true })
+  }
+})
+
+test('returns an empty preamble when the config file is unreadable', () => {
+  const previousConfigFile = process.env.MM_CONFIG_FILE
+  const warnings = []
+  const originalWarn = console.warn
+  process.env.MM_CONFIG_FILE = 'missing-calendar-preamble.js'
+  console.warn = (...args) => warnings.push(args.join(' '))
+  const definition = loadNodeHelperDefinition({ root_path: '/missing' })
+
+  try {
+    assert.equal(definition.extractVariablePreamble(), '')
+    assert.equal(warnings.length, 1)
+  }
+  finally {
+    console.warn = originalWarn
+    if (previousConfigFile === undefined) delete process.env.MM_CONFIG_FILE
+    else process.env.MM_CONFIG_FILE = previousConfigFile
+  }
+})
+
+test('ignores unreadable configs while keeping initialized state', () => {
+  const previousConfigFile = process.env.MM_CONFIG_FILE
+  process.env.MM_CONFIG_FILE = 'missing-calendar-config.js'
+  const warnings = []
+  const definition = loadNodeHelperDefinition()
+  const helper = {
+    ...definition,
+    name: 'MMM-CalendarExt3',
+    functionConfigsByInstanceId: new Map(),
+    anonymousFunctionConfigs: [],
+    extractVariablePreamble: () => '',
+  }
+  const originalWarn = console.warn
+  console.warn = (...args) => warnings.push(args.join(' '))
+
+  try {
+    helper.loadFunctionConfigs()
+
+    assert.equal(helper.functionConfigsByInstanceId.size, 0)
+    assert.equal(helper.anonymousFunctionConfigs.length, 0)
+    assert.equal(warnings.length, 1)
+  }
+  finally {
+    console.warn = originalWarn
+    if (previousConfigFile === undefined) delete process.env.MM_CONFIG_FILE
+    else process.env.MM_CONFIG_FILE = previousConfigFile
+  }
+})
+
 test('loads named and anonymous callback configs into separate collections', () => {
   const configDirectory = mkdtempSync(join(tmpdir(), 'calendar-ext3-'))
   const configPath = join(configDirectory, 'config.js')
@@ -75,6 +186,16 @@ test('loads named and anonymous callback configs into separate collections', () 
           config: {
             eventFilter: event => event.title === 'anonymous'
           }
+        },
+        {
+          module: 'calendar',
+          config: {
+            instanceId: 'ignored',
+            eventTransformer: event => event
+          }
+        },
+        {
+          module: 'MMM-CalendarExt3'
         }
       ]
     }
