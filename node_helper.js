@@ -6,7 +6,9 @@ module.exports = NodeHelper.create({
   start() {
     // MagicMirror revives config functions from source strings, but without closure scope.
     // This helper restores referenced top-level config variables by injecting the config preamble.
-    this.functionConfigs = []
+    this.functionConfigsByInstanceId = new Map()
+    this.anonymousFunctionConfigs = []
+    this.anonymousRegistrationCount = 0
     this.variablePreamble = ''
     this.identifierFunctions = new Map()
     this.loadFunctionConfigs()
@@ -99,7 +101,13 @@ module.exports = NodeHelper.create({
             fnStrings[key] = mod.config[key].toString()
           }
         }
-        this.functionConfigs.push(fnStrings)
+
+        if (typeof mod.config.instanceId === 'string' && mod.config.instanceId) {
+          this.functionConfigsByInstanceId.set(mod.config.instanceId, fnStrings)
+        }
+        else {
+          this.anonymousFunctionConfigs.push(fnStrings)
+        }
       }
     }
     catch (error) {
@@ -112,14 +120,15 @@ module.exports = NodeHelper.create({
 
   socketNotificationReceived(notification, payload) {
     if (notification === 'CX3_REGISTER') {
-      const { identifier } = payload
-      // On first registration of a given identifier, assign the next functionConfig in order
-      // (MagicMirror initializes modules sequentially, preserving config.modules order).
-      // Subsequent registrations from the same identifier (reconnects, multi-browser) reuse
-      // the cached functions so they always get the correct config.
+      const { identifier, instanceId } = payload
       if (!this.identifierFunctions.has(identifier)) {
-        const index = this.identifierFunctions.size
-        this.identifierFunctions.set(identifier, this.functionConfigs[index] || {})
+        const namedFunctions = instanceId
+          ? this.functionConfigsByInstanceId.get(instanceId)
+          : null
+        const anonymousFunctions = !instanceId
+          ? this.anonymousFunctionConfigs[this.anonymousRegistrationCount++]
+          : null
+        this.identifierFunctions.set(identifier, namedFunctions ?? anonymousFunctions ?? {})
       }
       this.sendSocketNotification('CX3_FUNCTIONS_RESTORED', {
         identifier,

@@ -213,7 +213,10 @@ Module.register('MMM-CalendarExt3', {
       this._functionsReady = resolve
       setTimeout(resolve, 5000)
     })
-    this.sendSocketNotification('CX3_REGISTER', { identifier: this.identifier })
+    this.sendSocketNotification('CX3_REGISTER', {
+      identifier: this.identifier,
+      instanceId: this.config.instanceId ?? null,
+    })
 
     const _domCreated = new Promise((resolve) => {
       this._domReady = resolve
