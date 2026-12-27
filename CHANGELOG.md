@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.5.0](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.4.1...v2.5.0) (2026-12-27)
+
+### Added
+
+* add focusMonth cell class ([2e796c1](https://github.com/MMRIZE/MMM-CalendarExt3/commit/2e796c1675da0f23bbff2f330208fda435eea2aa))
+
+### Fixed
+
+* match callback configs by instanceId ([ed6b728](https://github.com/MMRIZE/MMM-CalendarExt3/commit/ed6b728768ac5e78809e21317e1c0177206b7f48))
+* render calendar popover data as text ([e09cd74](https://github.com/MMRIZE/MMM-CalendarExt3/commit/e09cd7492525c79ecbc44ca5d610b57987437c97))
+
+### Chores
+
+* update devDependencies ([3a0338d](https://github.com/MMRIZE/MMM-CalendarExt3/commit/3a0338dd25ed4ece2993eefa7f177f0a213aeeb0))
+* validate maxEventLines config ([2c09394](https://github.com/MMRIZE/MMM-CalendarExt3/commit/2c093947cf9ae0e8310b69bda3a30d46203f85f4))
+
+### Tests
+
+* cover node helper lifecycle and errors ([4e85f5a](https://github.com/MMRIZE/MMM-CalendarExt3/commit/4e85f5a6615a21b9fe83dd84776884c78ab97b8e))
+* migrate unit tests to mjs ([40e3efa](https://github.com/MMRIZE/MMM-CalendarExt3/commit/40e3efab32a0bf8c2510ebe673bdf7721821456e))
+
 ## [2.4.1](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.4.0...v2.4.1) (2026-12-21)
 
 ### Chores
