@@ -308,7 +308,7 @@ Module.register('MMM-CalendarExt3', {
           return result
         }, '')
       const title = item.querySelector('.title')
-      title.innerHTML = e.title
+      title.textContent = e.title ?? ''
       list.append(item)
     })
 
@@ -337,10 +337,8 @@ Module.register('MMM-CalendarExt3', {
     ps.forEach((c) => {
       if (eDom.dataset[c]) {
         const ct = popover.querySelector('template#CX3_T_CRITERIA').content.firstElementChild.cloneNode(true)
-        // ct.querySelector('.name').innerHTML = c
-        // ct.querySelector('.name').classList.add(c)
         ct.classList.add(c)
-        ct.querySelector('.value').innerHTML = eDom.dataset[c]
+        ct.querySelector('.value').textContent = eDom.dataset[c]
         criteria.append(document.importNode(ct, true))
       }
     })

@@ -5,6 +5,16 @@ import test from 'node:test'
 const require = createRequire(import.meta.url)
 const modulePath = require.resolve('../../MMM-CalendarExt3.js')
 
+const createTextOnlyNode = () => {
+  let textContent = ''
+  return {
+    get textContent() { return textContent },
+    set textContent(value) { textContent = value },
+    get innerHTML() { return '' },
+    set innerHTML(_value) { throw new Error('Untrusted content must use textContent') },
+  }
+}
+
 const createElement = () => {
   const classes = new Set()
   const children = []
@@ -367,6 +377,129 @@ test('marks only cells from the viewed month as focusMonth', () => {
     const weekOptions = { ...monthOptions, mode: 'week', weeksInView: 1 }
     const weekDom = instance.draw(createElement(), weekOptions)
     assert.ok(weekDom.querySelectorAll('.cell').every(cell => !cell.classList.contains('focusMonth')))
+  }
+  finally {
+    delete global.document
+  }
+})
+
+test('renders calendar event titles in day popovers as text', () => {
+  const instance = createInstance({ mmConfig: { language: 'en' } })
+  const title = createTextOnlyNode()
+  const list = { innerHTML: '', append: () => {} }
+  const container = {
+    innerHTML: '',
+    append: () => {},
+    querySelector: selector => selector === '.header' ? { innerHTML: '' } : list,
+  }
+  const item = {
+    style: { setProperty: () => {} },
+    classList: { add: () => {} },
+    querySelector: selector => selector === '.symbol' ? {} : selector === '.title' ? title : { innerHTML: '' },
+  }
+  const popover = {
+    querySelector: (selector) => {
+      if (selector === '.container') return container
+      if (selector === 'template#CX3_T_EVENTLIST') return { content: { cloneNode: () => ({}) } }
+      return { content: { firstElementChild: { cloneNode: () => item } } }
+    },
+  }
+
+  instance.library = { renderSymbol: () => {} }
+  instance.activatePopover = () => {}
+  global.document = {
+    getElementById: () => popover,
+    importNode: node => node,
+  }
+
+  try {
+    instance.dayPopover({ dataset: { date: '1767225600000' } }, [{
+      title: '<img src=x onerror=alert(1)>',
+      color: '#fff',
+      fullDayEvent: false,
+      startDate: 1767225600000,
+      endDate: 1767229200000,
+    }], { locale: 'en-US' })
+
+    assert.equal(title.textContent, '<img src=x onerror=alert(1)>')
+  }
+  finally {
+    delete global.document
+  }
+})
+
+test('renders event criteria in detail popovers as text', () => {
+  const instance = createInstance({ mmConfig: { language: 'en' } })
+  const values = []
+  let criterionCount = 0
+  const criteria = {
+    innerHTML: '',
+    childNodes: [],
+    append: node => criteria.childNodes.push(node),
+  }
+  const container = {
+    innerHTML: '',
+    append: () => {},
+    querySelector: (selector) => {
+      if (selector === '.symbol') return { append: () => {} }
+      if (selector === '.title') return { append: () => {} }
+      if (selector === '.header') {
+        return { style: { setProperty: () => {} }, dataset: {} }
+      }
+      return criteria
+    },
+  }
+  const criterionTemplate = {
+    content: {
+      firstElementChild: {
+        cloneNode: () => {
+          criterionCount++
+          const value = criterionCount <= 3 ? createTextOnlyNode() : { innerHTML: '' }
+          const node = {
+            classList: { add: () => {} },
+            querySelector: () => value,
+          }
+          values.push(value)
+          return node
+        },
+      },
+    },
+  }
+  const popover = {
+    querySelector: (selector) => {
+      if (selector === '.container') return container
+      if (selector === 'template#CX3_T_EVENTDETAIL') return { content: { cloneNode: () => ({}) } }
+      return criterionTemplate
+    },
+  }
+  const cloneable = { cloneNode: () => ({}) }
+  const eventDom = {
+    dataset: {
+      location: '<script>location</script>',
+      description: '<b>description</b>',
+      calendar: '<img src=x>',
+      startDate: '1767225600000',
+      endDate: '1767229200000',
+      fullDayEvent: 'false',
+    },
+    style: { getPropertyValue: () => '' },
+    querySelector: () => cloneable,
+  }
+
+  instance.activatePopover = () => {}
+  global.document = {
+    getElementById: () => popover,
+    importNode: node => node,
+  }
+
+  try {
+    instance.eventPopover(eventDom, { locale: 'en-US' })
+
+    assert.deepEqual(values.slice(0, 3).map(value => value.textContent), [
+      '<script>location</script>',
+      '<b>description</b>',
+      '<img src=x>',
+    ])
   }
   finally {
     delete global.document
