@@ -44,7 +44,30 @@
       "description": "Calendar names to display; empty includes all calendars"
     },
     "maxEventLines": {
-      "description": "Maximum event lines per day; may be a number, array, or week-indexed object"
+      "description": "Maximum event lines per day; use an integer, an array, or an object keyed by week-row count. Index 0 is the fallback.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "dynamicWeekHeight": { "type": "boolean" },
     "fontSize": { "type": "string" },
