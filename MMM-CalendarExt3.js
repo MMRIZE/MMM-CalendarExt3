@@ -18,6 +18,7 @@ Module.register('MMM-CalendarExt3', {
     mode: 'week', // or 'month', 'day'
     weekIndex: -1, // Which week from this week starts in a view. Ignored on mode 'month'
     dayIndex: -1,
+    daysInView: null, // Exact rolling day count. Only used in mode 'day'.
     weeksInView: 3, //  How many weeks will be displayed. Ignored on mode 'month'
     instanceId: null,
     firstDayOfWeek: null, // 0: Sunday, 1: Monday
@@ -190,6 +191,9 @@ Module.register('MMM-CalendarExt3', {
     options.weekIndex = (options.mode === 'month') ? 0 : options.weekIndex
     options.weeksInView = (options.mode === 'month') ? 6 : options.weeksInView
     options.dayIndex = (options.mode === 'day') ? options.dayIndex : 0
+    options.daysInView = (options.mode === 'day' && Number.isInteger(options.daysInView) && options.daysInView > 0)
+      ? options.daysInView
+      : null
     options.dynamicWeekHeight = (options.dynamicWeekHeight === true)
     options.eventLayout = (['single-line', 'two-line'].includes(options.eventLayout)) ? options.eventLayout : 'single-line'
 
@@ -516,8 +520,8 @@ Module.register('MMM-CalendarExt3', {
             return event.startDate >= dayBoundary && event.startDate < boundary[index + 1]
           })
         : 0
-      const lastDayIndex = boundary.slice(0, 7).findLastIndex(dayBoundary => event.endDate > dayBoundary)
-      const endCol = lastDayIndex >= 0 ? lastDayIndex : 6
+      const lastDayIndex = boundary.slice(0, -1).findLastIndex(dayBoundary => event.endDate > dayBoundary)
+      const endCol = lastDayIndex >= 0 ? lastDayIndex : boundary.length - 2
       const days = Array.from({ length: endCol - startCol + 1 }, (_, index) => startCol + index)
 
       return { event, startCol, endCol, days, span: endCol - startCol + 1 }
@@ -647,13 +651,16 @@ Module.register('MMM-CalendarExt3', {
       return cell
     }
 
+    const getDaysInView = options => (options.mode === 'day' && options.daysInView)
+      || (7 * options.weeksInView)
+
     const rangeCalendar = (focusDate, options) => {
       let boc, eoc
       switch (options.mode) {
         case 'day':
           boc = new Date(focusDate.getFullYear(), focusDate.getMonth(), focusDate.getDate())
           eoc = new Date(boc.valueOf())
-          eoc.setDate(boc.getDate() + 7 * options.weeksInView)
+          eoc.setDate(boc.getDate() + getDaysInView(options))
           eoc.setMilliseconds(-1)
           break
         case 'month':
@@ -673,8 +680,9 @@ Module.register('MMM-CalendarExt3', {
       const wm = new Date(range.boc.valueOf())
       const weekdayFormatter = new Intl.DateTimeFormat(options.locale, options.headerWeekDayOptions)
       const dayDom = document.createElement('div')
+      const headerDayCount = options.mode === 'day' ? Math.min(7, getDaysInView(options)) : 7
       dayDom.classList.add('headerContainer', 'weekGrid')
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < headerDayCount; i++) {
         const dm = new Date(wm.getFullYear(), wm.getMonth(), wm.getDate() + i)
         const day = dm.getDay()
         const dDom = document.createElement('div')
@@ -700,7 +708,7 @@ Module.register('MMM-CalendarExt3', {
         count++
       } while (getWeekNo(w, options) !== eocWeek)
 
-      count = (options.mode === 'month') ? count : options.weeksInView
+      count = (options.mode === 'month') ? count : Math.ceil(getDaysInView(options) / 7)
       const maxEventLines = this.getMaxEventLines(options.maxEventLines, count)
       dom.style.setProperty('--maxeventlines', maxEventLines)
       dom.dataset.maxEventLines = maxEventLines
@@ -717,17 +725,19 @@ Module.register('MMM-CalendarExt3', {
         ecDom.classList.add('eventContainer', 'weekGrid', 'weekGridRow')
 
         const boundary = []
+        const lastDay = new Date(wm.getFullYear(), wm.getMonth(), wm.getDate() + 6, 23, 59, 59, 999)
+        const weekEnd = new Date(Math.min(lastDay.valueOf(), eoc.valueOf()))
 
         for (let i = 0; i < 7; i++) {
           const cm = new Date(wm.getFullYear(), wm.getMonth(), wm.getDate() + i)
+          if (cm.valueOf() > weekEnd.valueOf()) break
           ccDom.append(makeCellDom(cm, i))
           boundary.push(cm.getTime())
         }
-        const lastDay = new Date(wm.getFullYear(), wm.getMonth(), wm.getDate() + 6, 23, 59, 59, 999)
-        boundary.push(lastDay.getTime())
+        boundary.push(weekEnd.getTime())
 
         const sw = new Date(wm.valueOf())
-        const ew = new Date(sw.getFullYear(), sw.getMonth(), sw.getDate() + 6, 23, 59, 59, 999)
+        const ew = weekEnd
         const eventsOfWeek = events.filter((ev) => {
           return !(ev.endDate <= sw.getTime() || ev.startDate >= ew.getTime())
         })
@@ -752,7 +762,7 @@ Module.register('MMM-CalendarExt3', {
         wDom.dataset.weekEventLines = weekEventLines
 
         // Track hidden events per day for "+N" display
-        const hiddenPerDay = Array(7).fill(0)
+        const hiddenPerDay = Array(boundary.length - 1).fill(0)
 
         for (const packed of packedEvents) {
           const { event, startCol, endCol, assignedRow } = packed
@@ -868,6 +878,7 @@ Module.register('MMM-CalendarExt3', {
     }
 
     const { boc, eoc } = rangeCalendar(focusDate, options)
+    dom.style.setProperty('--gridcolumns', Math.min(7, getDaysInView(options)))
     dom.dataset.beginOfCalendar = boc.valueOf()
     dom.dataset.endOfCalendar = eoc.valueOf()
     const targetEvents = prepareEvents({

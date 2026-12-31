@@ -127,9 +127,18 @@ test('normalizes mode dependent indexes', () => {
     ...instance.defaults,
     mode: 'day',
     dayIndex: 3,
+    daysInView: 10,
   })
 
   assert.equal(dayOptions.dayIndex, 3)
+  assert.equal(dayOptions.daysInView, 10)
+
+  const invalidDayOptions = instance.regularizeConfig({
+    ...instance.defaults,
+    mode: 'day',
+    daysInView: 0,
+  })
+  assert.equal(invalidDayOptions.daysInView, null)
 })
 
 test('normalizes dynamicWeekHeight to strict boolean', () => {
@@ -197,6 +206,11 @@ test('packs overlapping week events into reusable rows', () => {
       { id: 'separate', startCol: 4, endCol: 4, assignedRow: 1 },
     ],
   )
+
+  const partialPacked = instance.packWeekEvents([
+    { id: 'continued', startDate: 100, endDate: 1000 },
+  ], [0, 100, 200, 300])
+  assert.equal(partialPacked[0].endCol, 2)
 })
 
 test('applies and resets config via notifications', async () => {
@@ -319,7 +333,7 @@ test('computes focus date by mode and referenceDate', () => {
   assert.equal(weekFocusDate.getDate(), 8)
 })
 
-test('marks only cells from the viewed month as focusMonth', () => {
+test('renders the configured date range', () => {
   const instance = createInstance({ mmConfig: { language: 'en' } })
   const getBeginOfWeek = (date, options) => new Date(
     date.getFullYear(),
@@ -377,6 +391,21 @@ test('marks only cells from the viewed month as focusMonth', () => {
     const weekOptions = { ...monthOptions, mode: 'week', weeksInView: 1 }
     const weekDom = instance.draw(createElement(), weekOptions)
     assert.ok(weekDom.querySelectorAll('.cell').every(cell => !cell.classList.contains('focusMonth')))
+
+    const dayOptions = {
+      ...instance.defaults,
+      mode: 'day',
+      dayIndex: 0,
+      daysInView: 10,
+      referenceDate: '2026-01-15T12:00:00',
+      showHeader: false,
+      locale: 'en-US',
+    }
+    const dayDom = instance.draw(createElement(), dayOptions)
+    const dayCells = dayDom.querySelectorAll('.cell')
+    assert.equal(dayCells.length, 10)
+    assert.equal(dayCells[0].dataset.date, new Date(2026, 0, 15).valueOf())
+    assert.equal(dayCells.at(-1).dataset.date, new Date(2026, 0, 24).valueOf())
   }
   finally {
     delete global.document

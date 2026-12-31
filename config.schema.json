@@ -5,6 +5,7 @@
     "mode": { "type": "string", "enum": ["week", "month", "day"] },
     "weekIndex": { "type": "integer" },
     "dayIndex": { "type": "integer" },
+    "daysInView": { "type": ["integer", "null"], "minimum": 1 },
     "weeksInView": { "type": "integer", "minimum": 1 },
     "instanceId": { "type": ["string", "null"] },
     "firstDayOfWeek": {

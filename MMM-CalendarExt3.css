@@ -58,7 +58,10 @@ selector-pseudo-class-no-unknown, keyframes-name-pattern,
 .CX3 .weekGrid {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(7, [cell-start] 1fr [cell-end]);
+  grid-template-columns: repeat(
+    var(--gridcolumns, 7),
+    [cell-start] 1fr [cell-end]
+  );
   grid-auto-columns: 0fr;
 }
 
