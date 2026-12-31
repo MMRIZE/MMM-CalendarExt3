@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.6.0](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.5.0...v2.6.0) (2026-12-31)
+
+### Added
+
+* add rolling daysInView option ([bdbc176](https://github.com/MMRIZE/MMM-CalendarExt3/commit/bdbc176752dd48cbeaf4f68e553d3b97e85833f7))
+
+### Chores
+
+* update devDependencies ([8911a49](https://github.com/MMRIZE/MMM-CalendarExt3/commit/8911a49a8af17dfe80b34894bed57a1ea0462a24))
+
 ## [2.5.0](https://github.com/MMRIZE/MMM-CalendarExt3/compare/v2.4.1...v2.5.0) (2026-12-27)
 
 ### Added
