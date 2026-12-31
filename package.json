@@ -34,7 +34,7 @@
     "@eslint/css": "^2.0.1",
     "@eslint/js": "^10.0.1",
     "@eslint/markdown": "^9.1.0",
-    "@stylistic/eslint-plugin": "^6.1.1",
+    "@stylistic/eslint-plugin": "^6.1.2",
     "commit-and-tag-version": "^13.6.3",
     "eslint": "^10.17.0",
     "globals": "^17.15.1"
